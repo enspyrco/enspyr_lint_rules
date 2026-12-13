@@ -124,7 +124,10 @@ a test on a decoded value never passes: `jsonDecode` builds plain maps, so
 `is` is false and `as` throws. A test against the bare map repeats the
 constructors' check either way. Reported only in a library
 that can see a `JsonObject` through its package's imports; elsewhere a
-string-keyed map is all there is.
+string-keyed map is all there is. Not reported on a value whose type can
+hold no map, such as a `JsonValue` when `JsonObject` is one case of a sealed
+`JsonValue`: that value came through a checking constructor already, so an
+exhaustive switch over its cases is fine.
 
 ### `no_string_literal_compare`
 

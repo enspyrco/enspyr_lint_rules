@@ -1,3 +1,11 @@
+## 0.1.8
+
+- `no_json_object_check` no longer reports a test on a value whose type can
+  hold no map, such as a `JsonObject` case in a switch over a sealed
+  `JsonValue`. Such a value came through a checking constructor already. A
+  value that can hold a map (`Object?`, `dynamic`, any `Map`, an unbounded
+  type parameter) is still reported.
+
 ## 0.1.7
 
 - New rule `no_int_or_double_test_on_untyped`: `is int`, `is double` or a
