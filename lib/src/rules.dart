@@ -205,27 +205,28 @@ Iterable<({Token comment, Token? before})> _comments(
 
 // ------------------------------------------------------- number type tests
 
-/// `is int`, `is double` or a typed pattern on either, against a value with
-/// no type to trust. Compiled to the web every number is a JS double, so
-/// `1.0 is int` and `1 is double` are both true there and the branch taken
-/// differs from the VM's.
+/// `is int` on a value that could be a double, or `is double` on one that
+/// could be an int, as `is`, `is!` or a typed pattern. Compiled to the web
+/// every number is a JS double, so `1.0 is int` and `1 is double` are both
+/// true there and the branch taken differs from the VM's.
 class NoIntOrDoubleTestOnUntyped extends AnalysisRule {
   static const code = LintCode(
     'no_int_or_double_test_on_untyped',
-    "Testing an untyped value for '{0}': the web and the VM disagree.",
+    "Testing a value that could be either kind of number for '{0}': the "
+        'web and the VM disagree.',
     correctionMessage:
-        'Read the number through a typed reader that decides by its value '
-        '(checked_json: integer, number, wholeNumber, asInteger, asNumber), '
-        'or test `is num`. If the test is really right here, write '
-        '`// number-test-ok: <why>` on or above the line.',
+        'Decide by the value, not its type: `n == n.truncate()`, a typed '
+        'reader (checked_json: integer, number, wholeNumber, asInteger, '
+        'asNumber), or test `is num`. If the test is really right here, '
+        'write `// number-test-ok: <why>` on or above the line.',
   );
 
   NoIntOrDoubleTestOnUntyped()
     : super(
         name: 'no_int_or_double_test_on_untyped',
         description:
-            'No is int or is double on dynamic, Object? or a generic '
-            'of them.',
+            'No is int on a value that could be a double, or is double on '
+            'one that could be an int.',
       );
 
   @override
@@ -234,7 +235,12 @@ class NoIntOrDoubleTestOnUntyped extends AnalysisRule {
   @override
   void registerNodeProcessors(RuleVisitorRegistry r, RuleContext c) {
     if (c.isInTestDirectory) return;
-    final v = _NoNumberTest(this);
+    final v = _NoNumberTest(
+      this,
+      c.typeSystem,
+      int: c.typeProvider.intType,
+      double: c.typeProvider.doubleType,
+    );
     r.addIsExpression(this, v);
     r.addObjectPattern(this, v);
     r.addDeclaredVariablePattern(this, v);
@@ -246,20 +252,31 @@ class NoIntOrDoubleTestOnUntyped extends AnalysisRule {
 final _numberTestOk = RegExp(r'^//\s*number-test-ok:\s*\S');
 
 class _NoNumberTest extends SimpleAstVisitor<void> {
-  _NoNumberTest(this.rule);
+  _NoNumberTest(
+    this.rule,
+    this.types, {
+    required DartType int,
+    required DartType double,
+  }) : _int = int,
+       _double = double;
   final AnalysisRule rule;
+  final TypeSystem types;
+  final DartType _int;
+  final DartType _double;
   final _reasons = _Reasons(_numberTestOk);
 
-  /// Reports [at] when [tested] is `int` or `double` (nullable or not) and
-  /// [value], the type of what is tested, is untyped.
+  /// Reports [at] when [tested] is `int` (nullable or not) and [value], the
+  /// type of what is tested, could hold a double, or [tested] is `double`
+  /// and [value] could hold an int.
   void _check(AstNode at, DartType? value, DartType? tested) {
-    if (value == null || tested == null || !_untyped(value)) return;
-    final name = tested.isDartCoreInt
-        ? 'int'
+    if (value == null || tested == null || value is InvalidType) return;
+    final (name, other) = tested.isDartCoreInt
+        ? ('int', _double)
         : tested.isDartCoreDouble
-        ? 'double'
-        : null;
-    if (name == null) return;
+        ? ('double', _int)
+        : (null, null);
+    if (name == null || other == null) return;
+    if (!types.isSubtypeOf(other, types.resolveToBound(value))) return;
     if (_reasons.cover(at, at.offset)) return;
     rule.reportAtNode(at, arguments: [name]);
   }
