@@ -501,6 +501,10 @@ class NoJsonObjectCheck extends AnalysisRule {
       _NoJsonObjectCheck(
         this,
         c.typeSystem,
+        c.typeProvider.mapType(
+          c.typeProvider.neverType,
+          c.typeProvider.neverType,
+        ),
         maps: _seesJsonObject(library, c.package?.root.path),
       ),
     );
@@ -561,9 +565,18 @@ DartType? _elementOf(DartType? t) => switch (t) {
 };
 
 class _NoJsonObjectCheck extends SimpleAstVisitor<void> {
-  _NoJsonObjectCheck(this.rule, this.types, {required this.maps});
+  _NoJsonObjectCheck(
+    this.rule,
+    this.types,
+    this.mapOfNever, {
+    required this.maps,
+  });
   final AnalysisRule rule;
   final TypeSystem types;
+
+  /// `Map<Never, Never>`, a subtype of every map type: a type can hold some
+  /// map exactly when this is a subtype of it.
+  final DartType mapOfNever;
 
   /// Whether a test against the bare map is reported too.
   final bool maps;
@@ -614,6 +627,12 @@ class _NoJsonObjectCheck extends SimpleAstVisitor<void> {
           types.promoteToNonNull(value),
           types.promoteToNonNull(tested),
         )) {
+      return;
+    }
+    // A value whose type can hold no map, such as a JsonValue in a sealed
+    // hierarchy, was built through a checking constructor already.
+    if (value != null &&
+        !types.isSubtypeOf(mapOfNever, types.resolveToBound(value))) {
       return;
     }
     rule.reportAtNode(whole, arguments: [tested?.getDisplayString() ?? '']);

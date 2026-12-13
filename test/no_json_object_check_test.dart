@@ -127,6 +127,88 @@ bool f(Object? v) => v is Map<String, Object?>;
           'bool f(Object? v) => v is JsonObject;\n',
         );
       });
+
+      test('as against JsonObject on a map of other types', () async {
+        const code = '''
+import 'package:checked_json/checked_json.dart';
+JsonObject f(Map<String, String> m) => m as JsonObject;
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(code.lastIndexOf('JsonObject'), 'JsonObject'.length),
+        ]);
+      });
+
+      test('is against JsonObject on an unbounded type parameter', () async {
+        const code = '''
+import 'package:checked_json/checked_json.dart';
+bool f<T>(T v) => v is JsonObject;
+''';
+        await t.assertDiagnostics(code, [
+          t.lint(code.lastIndexOf('JsonObject'), 'JsonObject'.length),
+        ]);
+      });
     });
   }
+
+  group('JsonObject as a case of a sealed JsonValue', () {
+    late _Check t;
+    setUp(() {
+      t = _Check(_sealedJsonValue)..setUp();
+    });
+    tearDown(() => t.tearDown());
+
+    test('an exhaustive switch over a JsonValue', () async {
+      await t.assertNoDiagnostics('''
+import 'package:checked_json/checked_json.dart';
+String f(JsonValue json) => switch (json) {
+  JsonObject() => 'object',
+  JsonString() => 'string',
+};
+''');
+    });
+
+    test('is against JsonObject on a JsonValue', () async {
+      await t.assertNoDiagnostics('''
+import 'package:checked_json/checked_json.dart';
+bool f(JsonValue? json) => json is JsonObject;
+''');
+    });
+
+    test('whereType<JsonObject> on JsonValues', () async {
+      await t.assertNoDiagnostics('''
+import 'package:checked_json/checked_json.dart';
+Iterable<JsonObject> f(List<JsonValue> l) => l.whereType<JsonObject>();
+''');
+    });
+
+    test('is against JsonObject on a decoded value', () async {
+      const code = '''
+import 'package:checked_json/checked_json.dart';
+bool f(Object? v) => v is JsonObject;
+''';
+      await t.assertDiagnostics(code, [
+        t.lint(code.indexOf('JsonObject;'), 'JsonObject'.length),
+      ]);
+    });
+  });
 }
+
+/// checked_json's shape since JsonObject became one case of a sealed
+/// JsonValue: every JsonValue is built by a checking constructor.
+const _sealedJsonValue = '''
+import 'dart:collection';
+
+sealed class JsonValue {}
+
+final class JsonObject extends MapView<String, Object?> implements JsonValue {
+  JsonObject._() : super({});
+
+  static JsonObject? parse(Object? value) =>
+      value is Map<String, Object?> ? JsonObject._() : null;
+}
+
+final class JsonString implements JsonValue {
+  const JsonString(this.value);
+  final String value;
+}
+''';
