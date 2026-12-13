@@ -165,6 +165,55 @@ bool f(Object? v) => v is int; // number-test-ok: the reader itself
 ''');
     });
 
+    test('a two-line reason whose first line holds the marker', () async {
+      await t.assertNoDiagnostics('''
+bool f(Object? v) {
+  // number-test-ok: the reader decides whole numbers here, and the web's
+  // answer is the one it wants.
+  return v is int;
+}
+''');
+    });
+
+    test(
+      'a marker blank-line separated from the test does not cover it',
+      () async {
+        const code = '''
+bool f(Object? v) {
+  // number-test-ok: about something else
+
+  return v is int;
+}
+''';
+        await t.assertDiagnostics(code, [at(code, 'v is int')]);
+      },
+    );
+
+    test('a marker covers only the first line of code below it', () async {
+      const code = '''
+bool f(Object? v, Object? w) {
+  // number-test-ok: the reader decides whole numbers here
+  final a = v is int;
+  return a && w is int;
+}
+''';
+      await t.assertDiagnostics(code, [at(code, 'w is int')]);
+    });
+
+    test(
+      'a marker after code does not carry down a comment below it',
+      () async {
+        const code = '''
+bool f(Object? v) {
+  final a = v; // number-test-ok: the reader decides whole numbers here
+  // and so on
+  return a is int;
+}
+''';
+        await t.assertDiagnostics(code, [at(code, 'a is int')]);
+      },
+    );
+
     test('a marker with no reason does not cover the test', () async {
       const code = '''
 bool f(Object? v) {
