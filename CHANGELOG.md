@@ -1,3 +1,11 @@
+## 0.1.7
+
+- New rule `no_int_or_double_test_on_untyped`: `is int`, `is double` or a
+  typed pattern on either, against an untyped value. On the web every
+  number is a JS double, so the test answers differently than on the VM.
+- README: the options block asks for `^0.1.7`, the first release with the
+  new rule.
+
 ## 0.1.6
 
 - `no_string_literal_compare` counts a per-field converter as part of the

@@ -22,6 +22,7 @@ import 'package:analyzer/error/error.dart';
 final List<AnalysisRule> rules = [
   NoDynamic(),
   NoCastFromUntyped(),
+  NoIntOrDoubleTestOnUntyped(),
   NoDefaultOnClosedType(),
   NoIgnoreComment(),
   NoJsonObjectCheck(),
@@ -200,6 +201,84 @@ Iterable<({Token comment, Token? before})> _comments(
     if (t == null || t.isEof) return;
     t = t.next;
   }
+}
+
+// ------------------------------------------------------- number type tests
+
+/// `is int`, `is double` or a typed pattern on either, against a value with
+/// no type to trust. Compiled to the web every number is a JS double, so
+/// `1.0 is int` and `1 is double` are both true there and the branch taken
+/// differs from the VM's.
+class NoIntOrDoubleTestOnUntyped extends AnalysisRule {
+  static const code = LintCode(
+    'no_int_or_double_test_on_untyped',
+    "Testing an untyped value for '{0}': the web and the VM disagree.",
+    correctionMessage:
+        'Read the number through a typed reader that decides by its value '
+        '(checked_json: integer, number, wholeNumber, asInteger, asNumber), '
+        'or test `is num`. If the test is really right here, write '
+        '`// number-test-ok: <why>` on or above the line.',
+  );
+
+  NoIntOrDoubleTestOnUntyped()
+    : super(
+        name: 'no_int_or_double_test_on_untyped',
+        description:
+            'No is int or is double on dynamic, Object? or a generic '
+            'of them.',
+      );
+
+  @override
+  LintCode get diagnosticCode => code;
+
+  @override
+  void registerNodeProcessors(RuleVisitorRegistry r, RuleContext c) {
+    if (c.isInTestDirectory) return;
+    final v = _NoNumberTest(this);
+    r.addIsExpression(this, v);
+    r.addObjectPattern(this, v);
+    r.addDeclaredVariablePattern(this, v);
+    r.addWildcardPattern(this, v);
+  }
+}
+
+/// A `// number-test-ok:` comment followed by a reason.
+final _numberTestOk = RegExp(r'^//\s*number-test-ok:\s*\S');
+
+class _NoNumberTest extends SimpleAstVisitor<void> {
+  _NoNumberTest(this.rule);
+  final AnalysisRule rule;
+  final _reasons = _Reasons(_numberTestOk);
+
+  /// Reports [at] when [tested] is `int` or `double` (nullable or not) and
+  /// [value], the type of what is tested, is untyped.
+  void _check(AstNode at, DartType? value, DartType? tested) {
+    if (value == null || tested == null || !_untyped(value)) return;
+    final name = tested.isDartCoreInt
+        ? 'int'
+        : tested.isDartCoreDouble
+        ? 'double'
+        : null;
+    if (name == null) return;
+    if (_reasons.cover(at, at.offset)) return;
+    rule.reportAtNode(at, arguments: [name]);
+  }
+
+  @override
+  void visitIsExpression(IsExpression node) =>
+      _check(node, node.expression.staticType, node.type.type);
+
+  @override
+  void visitObjectPattern(ObjectPattern node) =>
+      _check(node, node.matchedValueType, node.type.type);
+
+  @override
+  void visitDeclaredVariablePattern(DeclaredVariablePattern node) =>
+      _check(node, node.matchedValueType, node.type?.type);
+
+  @override
+  void visitWildcardPattern(WildcardPattern node) =>
+      _check(node, node.matchedValueType, node.type?.type);
 }
 
 // ---------------------------------------------------------------- catch-alls

@@ -22,10 +22,11 @@ Every rule is a lint, off until you turn it on, so name each one under
 ```yaml
 plugins:
   is_lint_rules:
-    version: ^0.1.4
+    version: ^0.1.7
     diagnostics:
       no_dynamic: true
       no_cast_from_untyped: true
+      no_int_or_double_test_on_untyped: true
       no_default_on_closed_type: true
       no_ignore_comment: true
       no_json_object_check: true
@@ -81,6 +82,23 @@ line above:
 ```dart
 // cast-ok: the isolate only ever sends a Request
 final request = message as Request;
+```
+
+### `no_int_or_double_test_on_untyped`
+
+`is int`, `is double`, their `is!` and nullable forms, or a typed pattern on
+either (`case int()`, `case final double d`, at any depth), against a value
+with no type to trust, the same scope as `no_cast_from_untyped`. Compiled to
+the web every number is a JS double, so `1.0 is int` and `1 is double` are
+both true there, and a test on a decoded number takes a different branch
+than on the VM. Read the number through a typed reader that decides by its
+value (checked_json's `integer`, `number`, `wholeNumber`, `asInteger`,
+`asNumber`), or test `is num`. A test on a typed `num`, `int` or `double`
+isn't reported. When the test really is right, say why:
+
+```dart
+// number-test-ok: this is the reader that decides by value
+if (value is int) return value;
 ```
 
 ### `no_default_on_closed_type`
