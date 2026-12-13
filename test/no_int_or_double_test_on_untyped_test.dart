@@ -4,6 +4,7 @@
 /// kind of number, or none, alone.
 library;
 
+import 'package:analyzer/error/error.dart';
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 import 'package:is_lint_rules/src/rules.dart';
 import 'package:test/test.dart';
@@ -139,6 +140,14 @@ String f(num v) => switch (v) { int() => 'i', double() => 'd' };
       await t.assertNoDiagnostics('''
 int f((int, String) r) => switch (r) { (int a, _) => a };
 ''');
+    });
+
+    test('a value the analyzer could not resolve', () async {
+      const code = 'bool f() => missing() is int;\n';
+      final undefinedName = diagnosticCodeValues.firstWhere(
+        (c) => c.lowerCaseName == 'undefined_unqualified_name_read',
+      );
+      await t.assertDiagnostics(code, [error(undefinedName, 12, 7)]);
     });
 
     test('a test with a reason on the line above', () async {

@@ -269,7 +269,7 @@ class _NoNumberTest extends SimpleAstVisitor<void> {
   /// type of what is tested, could hold a double, or [tested] is `double`
   /// and [value] could hold an int.
   void _check(AstNode at, DartType? value, DartType? tested) {
-    if (value == null || tested == null) return;
+    if (value == null || tested == null || value is InvalidType) return;
     final (name, other) = tested.isDartCoreInt
         ? ('int', _double)
         : tested.isDartCoreDouble
