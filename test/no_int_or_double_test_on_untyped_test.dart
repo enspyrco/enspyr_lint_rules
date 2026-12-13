@@ -1,6 +1,7 @@
-/// `no_int_or_double_test_on_untyped` finds an `int` or `double` type test,
-/// as `is`, `is!` or a typed pattern at any depth, on a value whose type is
-/// untyped, and leaves typed values, `num` and other types alone.
+/// `no_int_or_double_test_on_untyped` finds `is int` on a value that could
+/// be a double and `is double` on one that could be an int, as `is`, `is!`
+/// or a typed pattern at any depth, and leaves values that can only be one
+/// kind of number, or none, alone.
 library;
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
@@ -81,6 +82,36 @@ int f(Map<String, Object?> m) => switch (m) { {'n': int n} => n, _ => 0 };
 ''';
       await t.assertDiagnostics(code, [at(code, 'int n')]);
     });
+
+    test('is int on a typed num', () async {
+      const code = 'bool f(num v) => v is int;\n';
+      await t.assertDiagnostics(code, [at(code, 'v is int')]);
+    });
+
+    test('is double on a num?', () async {
+      const code = 'bool f(num? v) => v is double;\n';
+      await t.assertDiagnostics(code, [at(code, 'v is double')]);
+    });
+
+    test('is int on a type parameter bounded by num', () async {
+      const code = 'bool f<T extends num>(T v) => v is int;\n';
+      await t.assertDiagnostics(code, [at(code, 'v is int')]);
+    });
+
+    test('is double on a typed int', () async {
+      const code = 'bool f(int v) => v is double;\n';
+      await t.assertDiagnostics(code, [at(code, 'v is double')]);
+    });
+
+    test('object patterns int() and double() in a switch on num', () async {
+      const code = '''
+String f(num v) => switch (v) { int() => 'i', double() => 'd' };
+''';
+      await t.assertDiagnostics(code, [
+        at(code, 'int()'),
+        at(code, 'double()'),
+      ]);
+    });
   });
 
   group('does not report', () {
@@ -92,18 +123,22 @@ int f(Map<String, Object?> m) => switch (m) { {'n': int n} => n, _ => 0 };
       await t.assertNoDiagnostics('bool f(Object? v) => v is String;\n');
     });
 
-    test('is int on a typed num', () async {
-      await t.assertNoDiagnostics('bool f(num v) => v is int;\n');
+    test('is int on a typed int?', () async {
+      await t.assertNoDiagnostics('bool f(int? v) => v is int;\n');
+    });
+
+    test('is double on a typed double?', () async {
+      await t.assertNoDiagnostics('bool f(double? v) => v is double;\n');
+    });
+
+    test('is int on a List<Object?>, which holds no number', () async {
+      await t.assertNoDiagnostics('bool f(List<Object?> v) => v is int;\n');
     });
 
     test('a pattern on a typed int field of a record', () async {
       await t.assertNoDiagnostics('''
 int f((int, String) r) => switch (r) { (int a, _) => a };
 ''');
-    });
-
-    test('is int on a type parameter bounded by num', () async {
-      await t.assertNoDiagnostics('bool f<T extends num>(T v) => v is int;\n');
     });
 
     test('a test with a reason on the line above', () async {

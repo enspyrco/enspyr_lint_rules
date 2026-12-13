@@ -1,3 +1,14 @@
+## 0.1.9
+
+- `no_int_or_double_test_on_untyped` reports `is int` on any value that could
+  be a double and `is double` on any that could be an int, so a typed `num`,
+  a type parameter bounded by `num` and `is double` on an `int` are reported
+  too. A computed number splits like a decoded one: `(4 / 2) is int` is true
+  on the web and false on the VM. A value that can hold no number, such as
+  a `List<Object?>`, is no longer reported.
+- README: leave that rule off in a package that never compiles to the web.
+  The options block asks for `^0.1.9`.
+
 ## 0.1.8
 
 - `no_json_object_check` no longer reports a test on a value whose type can
