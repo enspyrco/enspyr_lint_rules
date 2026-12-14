@@ -69,16 +69,17 @@ class _NoDynamic extends SimpleAstVisitor<void> {
 /// (`List<Object?>`). That is what JSON, a map lookup, an isolate message and
 /// `ProcessResult.stdout` arrive as.
 ///
-/// A cast with a reason is allowed: `// cast-ok: <why>` on its line or the
-/// line above.
+/// A cast with a reason is allowed: `// cast-ok: <why>` on its line or in the
+/// comment just above it.
 class NoCastFromUntyped extends AnalysisRule {
   static const code = LintCode(
     'no_cast_from_untyped',
     'Narrowing an untyped value with `as` or `.cast`.',
     correctionMessage:
         'Use a pattern (`case final String s`) or a JsonObject reader, which '
-        'names the field when it is wrong. If a cast is really right here, write '
-        '`// cast-ok: <why>` on or above the line.',
+        'names the field when it is wrong. If a cast is really right here, '
+        'write `// cast-ok: <why>` on the line or in the comment just above '
+        'it.',
   );
 
   NoCastFromUntyped()
@@ -162,24 +163,31 @@ class _Reasons {
   Set<int> _okLines = const {};
 
   /// Whether a marker covers the line holding [offset] in [node]'s unit: one
-  /// at the end of that line, or one on a line of its own just above it. A
-  /// marker after code covers only its own line, so it says nothing about the
-  /// code below it. Comments are read as tokens, so the words in a string
-  /// literal are not one.
+  /// at the end of that line, or one on a line of its own in the unbroken run
+  /// of comment lines just above it, so a reason can take two lines. A marker
+  /// after code covers only its own line, so it says nothing about the code
+  /// below it. Comments are read as tokens, so the words in a string literal
+  /// are not one.
   bool cover(AstNode node, int offset) {
     final unit = node.root;
     if (unit is! CompilationUnit) return false;
     int lineOf(int offset) => unit.lineInfo.getLocation(offset).lineNumber - 1;
     if (!identical(unit, _linesOf)) {
       _linesOf = unit;
-      _okLines = {
-        for (final (:comment, :before) in _comments(unit))
-          if (marker.hasMatch(comment.lexeme)) ...[
-            lineOf(comment.offset),
-            if (before == null || lineOf(before.end) < lineOf(comment.offset))
-              lineOf(comment.offset) + 1,
-          ],
-      };
+      final ok = <int>{};
+      // The line just below a run of own-line comments holding a marker.
+      int? below;
+      for (final (:comment, :before) in _comments(unit)) {
+        final line = lineOf(comment.offset);
+        final ownLine = before == null || lineOf(before.end) < line;
+        final marked = marker.hasMatch(comment.lexeme);
+        if (marked) ok.add(line);
+        below = ownLine && (marked || below == line)
+            ? lineOf(comment.end) + 1
+            : null;
+        if (below != null) ok.add(below);
+      }
+      _okLines = ok;
     }
     return _okLines.contains(lineOf(offset));
   }
@@ -218,7 +226,8 @@ class NoIntOrDoubleTestOnUntyped extends AnalysisRule {
         'Decide by the value, not its type: `n == n.truncate()`, a typed '
         'reader (checked_json: integer, number, wholeNumber, asInteger, '
         'asNumber), or test `is num`. If the test is really right here, '
-        'write `// number-test-ok: <why>` on or above the line.',
+        'write `// number-test-ok: <why>` on the line or in the comment just '
+        'above it.',
   );
 
   NoIntOrDoubleTestOnUntyped()
@@ -671,7 +680,7 @@ class _NoJsonObjectCheck extends SimpleAstVisitor<void> {
 /// `fromWire`, `toWire`, any `…FromJson`, `…ToJson`, `…FromWire` or
 /// `…ToWire`, and any `parse…` or `tryParse…`, closures within them
 /// included), against `''` (a test for empty, not a set), or with a
-/// `// wire-ok: <why>` on its line or the line above.
+/// `// wire-ok: <why>` on its line or in the comment just above it.
 class NoStringLiteralCompare extends AnalysisRule {
   static const code = LintCode(
     'no_string_literal_compare',
@@ -679,7 +688,8 @@ class NoStringLiteralCompare extends AnalysisRule {
     correctionMessage:
         'Give the set a type (an enum, or a sealed class when its cases carry '
         'data) and parse it once, in fromJson or a parse. If this is the wire, '
-        'write `// wire-ok: <why>` on or above the line.',
+        'write `// wire-ok: <why>` on the line or in the comment just above '
+        'it.',
   );
 
   NoStringLiteralCompare()

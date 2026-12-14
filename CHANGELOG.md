@@ -1,3 +1,10 @@
+## 0.1.10
+
+- A reason marker (`cast-ok:`, `number-test-ok:`, `wire-ok:`) on its own
+  line now covers the code below the whole run of comment lines it opens,
+  so a reason can take two lines. A blank line still ends the run, and a
+  marker after code still covers only its own line.
+
 ## 0.1.9
 
 - `no_int_or_double_test_on_untyped` reports `is int` on any value that could

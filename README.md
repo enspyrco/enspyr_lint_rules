@@ -76,8 +76,9 @@ Any `dynamic` written out. JSON arrives as `Object?`; narrow it with a pattern.
 `as` or `.cast<R>()` on a value with no type to trust: `dynamic`, `Object` or
 `Object?`, a generic of them (`Map<String, Object?>`), or a type parameter
 bounded by one. Use a pattern (`case final String s`), which falls through
-instead of throwing. When a cast really is right, say why on the line or the
-line above:
+instead of throwing. When a cast really is right, say why on the line or in
+the comment just above it. This holds for every rule's marker, and the marker
+can open a reason that runs on to a second line:
 
 ```dart
 // cast-ok: the isolate only ever sends a Request
