@@ -22,7 +22,7 @@ Every rule is a lint, off until you turn it on, so name each one under
 ```yaml
 plugins:
   is_lint_rules:
-    version: ^0.1.4
+    version: ^0.1.11
     diagnostics:
       no_dynamic: true
       no_cast_from_untyped: true
@@ -44,9 +44,9 @@ plugin entry it sees, for every package in the window, so five ranges across
 fifty packages means hundreds of builds, and diagnostics stall while it works
 through them.
 
-So every package uses `^0.1.4`, exactly as written, even when it needs a later
-release. Each time the server starts the plugin it runs `dart pub upgrade`, so
-the lower bound never decides what runs; a different string only adds builds.
+So every package uses `^0.1.11`, exactly as written. Each time the server
+starts the plugin it runs `dart pub upgrade`, so a later 0.1.x arrives without
+a change here; a different string only adds builds.
 A running server keeps the plugin it started with, so after a release restart
 it, or the editor reports clean where CI, starting fresh, does not. When 0.2.0
 ships, every package moves to `^0.2.0` together.
