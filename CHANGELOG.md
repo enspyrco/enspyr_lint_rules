@@ -1,3 +1,8 @@
+## 0.1.11
+
+- Depends on analyzer 14.8.0, analysis_server_plugin 0.3.27 and (for tests)
+  analyzer_testing 0.4.6. No rule changes.
+
 ## 0.1.10
 
 - A reason marker (`cast-ok:`, `number-test-ok:`, `wire-ok:`) on its own
