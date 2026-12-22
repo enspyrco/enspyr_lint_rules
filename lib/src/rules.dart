@@ -428,7 +428,7 @@ class _NoDefault extends SimpleAstVisitor<void> {
 // ---------------------------------------------------------------- ignores
 
 /// Any `// ignore:` or `// ignore_for_file:`, including the
-/// `// ignore: is_lint_rules/<rule>` that would silence these rules.
+/// `// ignore: enspyr_lint_rules/<rule>` that would silence these rules.
 class NoIgnoreComment extends AnalysisRule {
   static const code = LintCode(
     'no_ignore_comment',

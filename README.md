@@ -1,4 +1,4 @@
-# is_lint_rules
+# enspyr_lint_rules
 
 An analyzer plugin for stricter Dart. Each rule closes a gap where a value
 loses its type and the compiler stops checking it: a written `dynamic`, an
@@ -21,8 +21,8 @@ Every rule is a lint, off until you turn it on, so name each one under
 
 ```yaml
 plugins:
-  is_lint_rules:
-    version: ^0.1.11
+  enspyr_lint_rules:
+    version: ^0.1.0
     diagnostics:
       no_dynamic: true
       no_cast_from_untyped: true
@@ -44,7 +44,7 @@ plugin entry it sees, for every package in the window, so five ranges across
 fifty packages means hundreds of builds, and diagnostics stall while it works
 through them.
 
-So every package uses `^0.1.11`, exactly as written. Each time the server
+So every package uses `^0.1.0`, exactly as written. Each time the server
 starts the plugin it runs `dart pub upgrade`, so a later 0.1.x arrives without
 a change here; a different string only adds builds.
 A running server keeps the plugin it started with, so after a release restart
@@ -71,6 +71,22 @@ still say "No issues found"; see https://github.com/dart-lang/sdk/issues/65228.
 No rule reports in a package's test directories (`test/`, `integration_test/`,
 `test_driver/`): a test builds bad input on purpose, and casting a fixture is
 how it says what it expects.
+
+## Building on it
+
+A plugin of your own can register these rules beside its own, so a package
+loads one plugin entry instead of two:
+
+```dart
+import 'package:enspyr_lint_rules/enspyr_lint_rules.dart' as enspyr;
+
+@override
+void register(PluginRegistry registry) =>
+    [...enspyr.rules, ...ownRules].forEach(registry.registerLintRule);
+```
+
+Pin the same `analyzer` and `analysis_server_plugin` versions as this
+package, or the two won't resolve together.
 
 ## The rules
 
@@ -122,7 +138,7 @@ fail to compile until the switch handles it.
 ### `no_ignore_comment`
 
 Any `// ignore:` or `// ignore_for_file:`, including
-`// ignore: is_lint_rules/<rule>`, which would silence these rules. Doc
+`// ignore: enspyr_lint_rules/<rule>`, which would silence these rules. Doc
 comments count: the analyzer obeys `/// ignore:` too.
 
 ### `no_json_object_check`

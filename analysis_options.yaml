@@ -2,7 +2,7 @@
 # This package's own rules, run on itself. Its diagnostics are infos, so
 # `dart analyze --fatal-infos` is what fails on them.
 plugins:
-  is_lint_rules:
+  enspyr_lint_rules:
     path: .
     diagnostics:
       no_dynamic: true

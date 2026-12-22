@@ -1,9 +1,9 @@
-name: is_lint_rules
+name: enspyr_lint_rules
 description: >-
   Analyzer plugin for stricter Dart: no `dynamic`, no `as` on an untyped
   value, no catch-all on a closed type, no `// ignore:`, and more.
-version: 0.1.11
-repository: https://github.com/intersyntactic/lint_rules
+version: 0.1.0
+repository: https://github.com/enspyrco/enspyr_lint_rules
 
 # The analysis server resolves a plugin in a package of its own that depends
 # on this one, so these exact pins never enter a using package's solve.

@@ -4,7 +4,7 @@
 library;
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
-import 'package:is_lint_rules/src/rules.dart';
+import 'package:enspyr_lint_rules/src/rules.dart';
 import 'package:test/test.dart';
 
 class _Check extends AnalysisRuleTest {
