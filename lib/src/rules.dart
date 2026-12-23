@@ -122,13 +122,13 @@ class _NoCast extends SimpleAstVisitor<void> {
   _NoCast(this.rule, this.context);
   final AnalysisRule rule;
   final RuleContext context;
-  final _reasons = _Reasons(_castOk);
+  final _reasons = ReasonComments(_castOk);
 
   @override
   void visitAsExpression(AsExpression node) {
     final from = node.expression.staticType;
     if (from == null || !_untyped(from)) return;
-    if (_reasons.cover(node, node.asOperator.offset)) return;
+    if (_reasons.covers(node, node.asOperator.offset)) return;
     rule.reportAtNode(node);
   }
 
@@ -146,15 +146,16 @@ class _NoCast extends SimpleAstVisitor<void> {
       _ => false,
     };
     if (!untyped) return;
-    if (_reasons.cover(node, node.methodName.offset)) return;
+    if (_reasons.covers(node, node.methodName.offset)) return;
     rule.reportAtNode(node);
   }
 }
 
 /// The comments matching [marker] (a `cast-ok:` or `wire-ok:` with a reason),
-/// and the lines each one covers.
-class _Reasons {
-  _Reasons(this.marker);
+/// and the lines each one covers. Keep one per rule visitor: it reads a unit's
+/// comments once and answers from that until it is asked about another unit.
+final class ReasonComments {
+  ReasonComments(this.marker);
   final RegExp marker;
 
   /// The lines (0-based) of the unit [_linesOf] that a marker covers, found
@@ -168,7 +169,7 @@ class _Reasons {
   /// after code covers only its own line, so it says nothing about the code
   /// below it. Comments are read as tokens, so the words in a string literal
   /// are not one.
-  bool cover(AstNode node, int offset) {
+  bool covers(AstNode node, int offset) {
     final unit = node.root;
     if (unit is! CompilationUnit) return false;
     int lineOf(int offset) => unit.lineInfo.getLocation(offset).lineNumber - 1;
@@ -272,7 +273,7 @@ class _NoNumberTest extends SimpleAstVisitor<void> {
   final TypeSystem types;
   final DartType _int;
   final DartType _double;
-  final _reasons = _Reasons(_numberTestOk);
+  final _reasons = ReasonComments(_numberTestOk);
 
   /// Reports [at] when [tested] is `int` (nullable or not) and [value], the
   /// type of what is tested, could hold a double, or [tested] is `double`
@@ -286,7 +287,7 @@ class _NoNumberTest extends SimpleAstVisitor<void> {
         : (null, null);
     if (name == null || other == null) return;
     if (!types.isSubtypeOf(other, types.resolveToBound(value))) return;
-    if (_reasons.cover(at, at.offset)) return;
+    if (_reasons.covers(at, at.offset)) return;
     rule.reportAtNode(at, arguments: [name]);
   }
 
@@ -791,10 +792,10 @@ String? _literalCase(DartPattern p) => switch (p) {
 class _NoStringCompare extends SimpleAstVisitor<void> {
   _NoStringCompare(this.rule);
   final AnalysisRule rule;
-  final _reasons = _Reasons(_wireOk);
+  final _reasons = ReasonComments(_wireOk);
 
   void _report(AstNode at, String literal) {
-    if (_inWireMember(at) || _reasons.cover(at, at.offset)) return;
+    if (_inWireMember(at) || _reasons.covers(at, at.offset)) return;
     rule.reportAtNode(at, arguments: [literal]);
   }
 

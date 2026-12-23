@@ -88,6 +88,15 @@ void register(PluginRegistry registry) =>
 Pin the same `analyzer` and `analysis_server_plugin` versions as this
 package, or the two won't resolve together.
 
+A rule of your own can take a `// <marker>: <why>` reason the way
+`cast-ok:` does, with the same lookup:
+
+```dart
+final reasons = ReasonComments(RegExp(r'^//\s*refusal-ok:\s*\S'));
+// In a visitor: skip what a marker covers.
+if (reasons.covers(node, node.offset)) return;
+```
+
 ## The rules
 
 ### `no_dynamic`
