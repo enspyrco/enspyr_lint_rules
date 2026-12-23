@@ -15,7 +15,9 @@ import 'package:yaml/yaml.dart';
 /// This package's directory, found from its own library rather than from
 /// where the test was started.
 final _package = File.fromUri(
-  Isolate.resolvePackageUriSync(Uri.parse('package:enspyr_lint_rules/main.dart'))!,
+  Isolate.resolvePackageUriSync(
+    Uri.parse('package:enspyr_lint_rules/main.dart'),
+  )!,
 ).parent.parent;
 
 /// The fenced YAML blocks of a Markdown file.
@@ -40,7 +42,9 @@ void main() {
         },
       } =>
         d,
-      _ => fail('README has no plugins: enspyr_lint_rules: diagnostics: section'),
+      _ => fail(
+        'README has no plugins: enspyr_lint_rules: diagnostics: section',
+      ),
     };
     expect(diagnostics.keys.toSet(), {for (final r in rules) r.name});
     for (final MapEntry(:key, :value) in diagnostics.entries) {
