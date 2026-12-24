@@ -32,6 +32,7 @@ plugins:
       no_json_object_check: true
       no_string_literal_compare: true
       no_visible_for_testing: true
+      no_export_of_another_package: true
 ```
 
 The analyzer says nothing about a rule name it does not know, so a misspelled
@@ -190,3 +191,14 @@ if (line == 'HELLO') return;
 such a member from outside the tests, never the annotation, so a member opened
 for a test alone goes unnoticed. Pass the class what it depends on instead,
 with the real one as the default, so the test drives the path the app runs.
+
+### `no_export_of_another_package`
+
+An `export` whose `package:` URI names another package, including the URI of
+each `if (...)` configuration. A re-exported type is part of the exporting
+package's API, so a breaking change in the other package becomes a breaking
+change here too; let callers import it themselves. Exports of the package's
+own files (relative, or `package:<self>/`) and of `dart:` libraries are
+allowed. The package is read from the URI's text, so an export of a
+dependency that does not resolve is reported too. Libraries outside `lib/`
+(`bin/`, `tool/`, `example/`) are not checked: no other package imports them.
