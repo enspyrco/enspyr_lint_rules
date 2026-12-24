@@ -1,3 +1,9 @@
+## 0.1.2
+
+- New rule `no_export_of_another_package`: an export of another package's
+  library, or a configuration naming one. Off until an
+  `analysis_options.yaml` names it.
+
 ## 0.1.1
 
 - `package:enspyr_lint_rules/enspyr_lint_rules.dart` also exports
