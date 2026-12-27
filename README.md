@@ -63,6 +63,12 @@ dynamic probe() => 0;
 
 `dart analyze` must report it as `no_dynamic`. Delete it once it does.
 
+Run the probe again whenever analysis goes quiet where it used to find
+something. A plugin that fails to compile reports nothing at all: no error,
+no warning, "No issues found", exit code 0. A plugin builds against whatever
+pub resolves for it on the day, so a release of something it depends on can
+break it without a change in your package.
+
 Run `dart analyze` from inside each package, or name the package's folder
 (`dart analyze packages/a`). Run on a folder above a package, it can leave out
 the plugin's findings for that package, every time for a Flutter package, and
@@ -87,6 +93,12 @@ void register(PluginRegistry registry) =>
 
 Pin the same `analyzer` and `analysis_server_plugin` versions as this
 package, or the two won't resolve together.
+
+Release against what is on pub.dev. The analysis server builds your plugin in
+a package of its own, so your `dependency_overrides` don't reach it: a plugin
+that needs an unreleased change here resolves the last published version,
+fails to compile, and reports nothing at all. Publish this package first,
+then yours.
 
 A rule of your own can take a `// <marker>: <why>` reason the way
 `cast-ok:` does, with the same lookup:
