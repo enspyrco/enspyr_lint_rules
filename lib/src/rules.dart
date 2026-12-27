@@ -28,6 +28,7 @@ final List<AnalysisRule> rules = [
   NoJsonObjectCheck(),
   NoStringLiteralCompare(),
   NoVisibleForTesting(),
+  NoExportOfAnotherPackage(),
 ];
 
 // ---------------------------------------------------------------- dynamic
@@ -877,5 +878,72 @@ class _NoVisibleForTesting extends SimpleAstVisitor<void> {
     if (node.elementAnnotation?.isVisibleForTesting ?? false) {
       rule.reportAtNode(node);
     }
+  }
+}
+
+// ---------------------------------------------------------------- exports
+
+/// An `export` of a `package:` URI whose package is not the one being
+/// analysed, including the URI of each `if (...)` configuration. A
+/// re-exported type becomes part of the exporting package's API, so a
+/// breaking change in the other package becomes one here too; callers
+/// import the other package themselves. Exports of the package's own files
+/// (relative, or `package:<self>/`) and of `dart:` libraries are not
+/// reported: the SDK is not a package whose version this one picks.
+///
+/// The package is read from the URI's text, not from what it resolves to,
+/// so an export of a dependency that does not resolve is reported too. A
+/// library with no `package:` URI of its own (in `bin/`, `tool/`,
+/// `example/`) is not imported by other packages, so it is not checked.
+class NoExportOfAnotherPackage extends AnalysisRule {
+  static const code = LintCode(
+    'no_export_of_another_package',
+    "Don't re-export another package's library.",
+    correctionMessage:
+        'Let callers import it themselves, so a change in that package '
+        'is not a breaking change in this one.',
+  );
+
+  NoExportOfAnotherPackage()
+    : super(
+        name: 'no_export_of_another_package',
+        description: "No export of another package's library.",
+      );
+
+  @override
+  LintCode get diagnosticCode => code;
+
+  @override
+  void registerNodeProcessors(RuleVisitorRegistry r, RuleContext c) {
+    if (c.isInTestDirectory) return;
+    final self = c.libraryElement?.uri;
+    if (self == null || self.scheme != 'package') return;
+    r.addCompilationUnit(this, _NoExportOfAnotherPackage(this, self));
+  }
+}
+
+class _NoExportOfAnotherPackage extends SimpleAstVisitor<void> {
+  _NoExportOfAnotherPackage(this.rule, this.self);
+  final AnalysisRule rule;
+  final Uri self;
+
+  @override
+  void visitCompilationUnit(CompilationUnit node) {
+    for (final export in node.directives.whereType<ExportDirective>()) {
+      for (final uri in [
+        export.uri,
+        for (final c in export.configurations) c.uri,
+      ]) {
+        if (_isAnotherPackage(uri.stringValue)) rule.reportAtNode(uri);
+      }
+    }
+  }
+
+  bool _isAnotherPackage(String? text) {
+    if (text == null) return false;
+    final uri = Uri.tryParse(text);
+    if (uri == null || uri.scheme != 'package') return false;
+    final package = uri.pathSegments.firstOrNull;
+    return package != self.pathSegments.first;
   }
 }

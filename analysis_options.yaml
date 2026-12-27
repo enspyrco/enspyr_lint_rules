@@ -14,3 +14,4 @@ plugins:
       # so this code compares against them where it reads that wire.
       no_string_literal_compare: false
       no_visible_for_testing: true
+      no_export_of_another_package: true
